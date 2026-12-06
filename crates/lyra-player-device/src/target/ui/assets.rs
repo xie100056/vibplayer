@@ -1,0 +1,115 @@
+use canopus_runtime::fs;
+
+use crate::module::context;
+
+#[repr(C)]
+struct Aligned<Align, Bytes: ?Sized> {
+    _align: [Align; 0],
+    bytes: Bytes,
+}
+
+macro_rules! glyphs {
+    ($($name:ident = $file:literal),* $(,)?) => {
+        #[derive(Clone, Copy, PartialEq, Eq)]
+        #[repr(u8)]
+        pub enum Glyph { $($name),* }
+
+        const ALL: &[(Glyph, &str, &[u8])] = &[
+            $((Glyph::$name, concat!("glyph-", $file, ".bin"),
+               {
+                   const BYTES: &Aligned<u32, [u8]> = &Aligned {
+                       _align: [],
+                       bytes: *include_bytes!(concat!("../../../assets/glyph-", $file, ".bin")),
+                   };
+                   &BYTES.bytes
+               })),*
+        ];
+    };
+}
+
+glyphs! {
+    Play = "play",
+    Pause = "pause",
+    Prev = "prev",
+    Next = "next",
+    Back = "back",
+    Repeat = "repeat",
+    RepeatOne = "repeat-one",
+    Shuffle = "shuffle",
+    Once = "once",
+    Minus = "minus",
+    Plus = "plus",
+    Note = "note",
+    PlaySmall = "play-s",
+    PauseSmall = "pause-s",
+    NoteSmall = "note-s",
+}
+
+const PREFIX: &str = "/data/canopus/m.vib_player/";
+
+impl Glyph {
+    fn entry(self) -> &'static (Glyph, &'static str, &'static [u8]) {
+        &ALL[self as usize]
+    }
+
+    pub fn path(self) -> &'static [u8] {
+        static mut PATHS: [[u8; 64]; ALL.len()] = [[0; 64]; ALL.len()];
+        let index = self as usize;
+
+        let slot = unsafe { &mut (*core::ptr::addr_of_mut!(PATHS))[index] };
+        if slot[0] == 0 {
+            let name = self.entry().1;
+            slot[..PREFIX.len()].copy_from_slice(PREFIX.as_bytes());
+            slot[PREFIX.len()..PREFIX.len() + name.len()].copy_from_slice(name.as_bytes());
+        }
+        &slot[..PREFIX.len() + self.entry().1.len() + 1]
+    }
+}
+
+pub fn ensure() {
+    let ctx = context();
+    if ctx.is_null() {
+        return;
+    }
+    for (_, name, data) in ALL {
+        let current = fs::stat(ctx, name).ok().map(|stat| stat.size as usize);
+        if current != Some(data.len()) {
+            let _ = fs::write_all(ctx, name, data);
+        }
+    }
+}
+
+static ICON: &Aligned<u32, [u8]> = &Aligned {
+    _align: [],
+    bytes: *include_bytes!("../../../assets/appicon.bin"),
+};
+const ICON_FILE: &str = "appicon.bin";
+
+fn file_holds(ctx: *const canopus_abi::CanopusContext, name: &str, data: &[u8]) -> bool {
+    let Ok(mut file) = fs::File::open(ctx, name, canopus_abi::FS_READ) else {
+        return false;
+    };
+    let mut chunk = [0u8; 512];
+    let mut offset = 0;
+    while offset < data.len() {
+        let want = chunk.len().min(data.len() - offset);
+        match file.read(&mut chunk[..want]) {
+            Ok(count) if count > 0 && chunk[..count] == data[offset..offset + count] => offset += count,
+            _ => return false,
+        }
+    }
+
+    matches!(file.read(&mut chunk[..1]), Ok(0))
+}
+
+pub fn ensure_launcher_icon() {
+    let ctx = context();
+    if ctx.is_null() {
+        return;
+    }
+    let icon = &ICON.bytes;
+    if file_holds(ctx, ICON_FILE, icon) {
+        return;
+    }
+    let _ = fs::write_all(ctx, ICON_FILE, icon);
+}

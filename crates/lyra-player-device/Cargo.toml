@@ -1,0 +1,32 @@
+﻿[package]
+name = "lyra-player-device"
+description = "Canopus native local music player for Lyra"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["staticlib"]
+
+[features]
+default = []
+device = ["dep:canopus-target-private"]
+target-xiaomi-band-10-pro-3-101-036 = ["device", "canopus-target-private/target-xiaomi-band-10-pro-3-101-036"]
+target-xiaomi-band-10-pro-3-101-043 = ["device", "canopus-target-private/target-xiaomi-band-10-pro-3-101-043"]
+target-xiaomi-band-11-4-100-139 = ["device", "canopus-target-private/target-xiaomi-band-11-4-100-139"]
+target-xiaomi-band-11-4-100-155 = ["device", "canopus-target-private/target-xiaomi-band-11-4-100-155"]
+target-xiaomi-band-11-4-100-179 = ["device", "canopus-target-private/target-xiaomi-band-11-4-100-179"]
+
+[dependencies]
+lyra-player-core = { path = "../lyra-player-core", default-features = false }
+lyra-protocol = { path = "../lyra-protocol", default-features = false }
+canopus-abi = { path = "../../../Canopus/sdk/rust/canopus-abi" }
+canopus-runtime = { path = "../../../Canopus/sdk/rust/canopus-runtime" }
+
+canopus-target-private = { path = "../../../Canopus/sdk/rust/canopus-target-private", optional = true, default-features = false }
+
+# Haptic output: decode MP3 in-process and drive the linear motor directly,
+# instead of streaming into another module's character device.
+nanomp3 = { path = "D:/谢伟升/9178/canopus-module-vib-music/third_party/nanomp3" }
+canopus-vib-music-core = { path = "D:/谢伟升/9178/canopus-module-vib-music/crates/vib-music-core", default-features = false }

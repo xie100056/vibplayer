@@ -1,0 +1,16 @@
+[package]
+name = "lyra-player-core"
+description = "No-std local playback model for Lyra Player"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["std"]
+std = ["serde/std", "serde_json/std"]
+
+[dependencies]
+lyra-protocol = { path = "../lyra-protocol", default-features = false }
+serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
+serde_json = { version = "1", default-features = false, features = ["alloc"] }
