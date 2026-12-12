@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "lyra-player-device"
 description = "Canopus native local music player for Lyra"
 version.workspace = true
@@ -25,8 +25,3 @@ canopus-abi = { path = "../../../Canopus/sdk/rust/canopus-abi" }
 canopus-runtime = { path = "../../../Canopus/sdk/rust/canopus-runtime" }
 
 canopus-target-private = { path = "../../../Canopus/sdk/rust/canopus-target-private", optional = true, default-features = false }
-
-# Haptic output: decode MP3 in-process and drive the linear motor directly,
-# instead of streaming into another module's character device.
-nanomp3 = { path = "D:/谢伟升/9178/canopus-module-vib-music/third_party/nanomp3" }
-canopus-vib-music-core = { path = "D:/谢伟升/9178/canopus-module-vib-music/crates/vib-music-core", default-features = false }

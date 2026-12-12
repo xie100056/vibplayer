@@ -8,7 +8,6 @@
 - 启动器名称：`vibmusic`
 - Canopus 模块 ABI：2
 - 目标固件：`xiaomi-band-10-pro-3.101.043`
-- 许可：AGPL-3.0
 
 ---
 
@@ -195,7 +194,22 @@ Canopus.toml                打包元数据
 
 ## 8. 构建
 
-需要 `thumbv8m.main-none-eabi` 目标与 Canopus SDK。
+### 8.1 依赖
+
+- Rust 工具链（edition 2024，`rust-version = 1.85`）
+- `thumbv8m.main-none-eabi` 目标：
+  `rustup target add thumbv8m.main-none-eabi`
+- Canopus SDK，需要位于本仓库**上一级**目录下：
+
+```
+<parent>/
+    Canopus/sdk/rust/{canopus-abi, canopus-runtime, canopus-target-private}
+    vib_player/          <- 本仓库
+```
+
+三个 `path = "../../../Canopus/sdk/rust/..."` 依赖按这个相对位置解析。
+
+### 8.2 命令
 
 ```
 cargo build --release --target thumbv8m.main-none-eabi \
@@ -204,6 +218,25 @@ cargo build --release --target thumbv8m.main-none-eabi \
 ```
 
 产物是 ELF 目标文件，经链接、去调试段、写入 CMI 回执后打包成 `.canopus`。
+
+### 8.3 平台注意事项
+
+**路径不要含非 ASCII 字符。** mingw 在链接阶段处理中文路径会失败
+（`linking failed` / `No such file or directory`），把整个仓库放在纯英文
+路径下即可。
+
+**Windows 主机侧链接。** 如果宿主机只有 sjlj 版 mingw，而
+`x86_64-pc-windows-gnu` 期望 SEH，链接 build script 会因为 `libgcc_eh.a`
+缺少 SEH 符号而失败。解决办法是给宿主机目标指定一个包装脚本，把 Rust 自带的
+`libgcc_eh.a` 追加进去：
+
+```toml
+[target.x86_64-pc-windows-gnu]
+linker = "<你的包装脚本>"
+```
+
+这个设置只影响宿主机构建脚本，**不影响发往手环的产物**，所以仓库里没有内置
+路径；纯 Linux / macOS 或 SEH 版 mingw 环境不需要它。
 
 ---
 
